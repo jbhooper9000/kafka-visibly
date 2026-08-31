@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kafka-visibly</title>
+<style>
+  /* Skeleton. Layout to build at M2/M3/M4 (BLUEPRINT §6):
+     - <canvas> W columns wide, one pixel row per generation, scrolls up.
+     - s=1 painted in a colour hashed from `by` (stable per instance/thread);
+       that one choice renders both the automaton and the partition striping.
+     - knob panel: live knobs as controls, restart knobs as read-only rows
+       showing the command to apply (§3.4 - the live/restart split is a lesson).
+     - gauges: rows/sec, renderer lag; group status strip from "meta".
+     No framework. No external requests. Everything drawn comes from a
+     consumed record (invariant P9). */
+  body { margin: 0; font: 14px system-ui, sans-serif; background: #111; color: #ddd; }
+  main { padding: 2rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>kafka-visibly</h1>
+  <p>Renderer not implemented yet — see BLUEPRINT.md §6, milestone M2.</p>
+  <canvas id="universe" width="1024" height="512"></canvas>
+</main>
+<script>
+  // TODO(M2): connect to ws://<host>:8080, handle {"t":"cells"} batches,
+  //           paint rows. TODO(M3): {"t":"meta"} -> status strip + tints.
+  //           TODO(M4): knob panel sending {"t":"knob","k","v"}.
+</script>
+</body>
+</html>

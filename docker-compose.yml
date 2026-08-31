@@ -1,0 +1,62 @@
+# Substrate: `docker compose up -d redpanda console` is all M0 needs.
+# The streams and bridge services join at M1/M2 (`--build streams bridge`).
+# Multi-instance demos: `docker compose up -d --scale streams=3`.
+services:
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v24.2.7
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --smp=1
+      - --overprovisioned
+      - --node-id=0
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://localhost:19092
+    ports:
+      - "19092:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "rpk cluster health | grep -q 'Healthy:.*true'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  console:
+    image: docker.redpanda.com/redpandadata/console:v2.7.2
+    environment:
+      KAFKA_BROKERS: redpanda:9092
+    ports:
+      - "8090:8080"
+    depends_on:
+      redpanda:
+        condition: service_healthy
+
+  streams:
+    build: ./streams-app
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GRID_WIDTH: "1024"
+      NUM_STREAM_THREADS: "2"
+      PROCESSING_GUARANTEE: at_least_once
+      COMMIT_INTERVAL_MS: "1000"
+      CACHE_MAX_BYTES: "0"
+      # INSTANCE defaults to the container hostname in App.java, so --scale
+      # gives each replica a distinct id without per-service stanzas.
+    depends_on:
+      redpanda:
+        condition: service_healthy
+    # NOTE (BLUEPRINT P8): no volume for the state dir — its ephemerality IS
+    # the changelog-resurrection demo. Never mount one.
+
+  bridge:
+    build:
+      context: .
+      dockerfile: bridge/Dockerfile
+    environment:
+      BOOTSTRAP_SERVERS: redpanda:9092
+      GRID_WIDTH: "1024"
+    ports:
+      - "8080:8080"
+    depends_on:
+      redpanda:
+        condition: service_healthy
